@@ -32,7 +32,7 @@ class DesignerGalleryController extends Controller
 
         $works = Project::query()
             ->published()
-            ->whereHas('designers', fn (Builder $query) => $query->whereKey($designer->getKey()))
+            ->whereBelongsTo($designer)
             ->when($request->enum('discipline', Discipline::class), fn (Builder $query, Discipline $discipline) => $query->inDiscipline($discipline))
             ->when($filters['work'] ?? null, fn (Builder $query, string $slug) => $query->where('slug', $slug))
             ->select('id');

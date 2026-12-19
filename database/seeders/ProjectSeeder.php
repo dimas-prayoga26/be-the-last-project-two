@@ -45,7 +45,11 @@ class ProjectSeeder extends Seeder
                 ],
             );
 
-            $project->designers()->sync(collect($designerSlugs)->map(fn (string $slug): int => $designers[$slug]->id)->all());
+            $project->previousDesigners()->sync(collect($designerSlugs)->map(fn (string $slug): int => $designers[$slug]->id)->all());
+
+            if ($project->wasRecentlyCreated && count($designerSlugs) === 1) {
+                $project->update(['designer_id' => $designers[$designerSlugs[0]]->id]);
+            }
 
             $this->attachImages($project, $discipline, $positions[$discipline] = ($positions[$discipline] ?? -1) + 1);
         }

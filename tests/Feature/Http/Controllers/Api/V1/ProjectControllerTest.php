@@ -51,8 +51,8 @@ class ProjectControllerTest extends TestCase
     {
         $designer = Designer::factory()->create();
         $hiddenDesigner = Designer::factory()->unpublished()->create();
-        $byDesigner = Project::factory()->hasAttached($designer)->create();
-        Project::factory()->hasAttached($hiddenDesigner)->create();
+        $byDesigner = Project::factory()->for($designer)->create();
+        Project::factory()->for($hiddenDesigner)->create();
         Project::factory()->create();
 
         $visible = $this->getJson(route('api.v1.projects.index', ['designer' => $designer->slug]));
@@ -121,9 +121,9 @@ class ProjectControllerTest extends TestCase
         $category = Category::factory()->inDiscipline(Discipline::Architecture)->create();
         $otherDiscipline = Category::factory()->inDiscipline(Discipline::Design)->create();
         $newest = Project::factory()->for($category)->create(['published_at' => now()->subDay()]);
-        $current = Project::factory()->for($category)->hasAttached($designer)->create(['published_at' => now()->subDays(2)]);
+        $current = Project::factory()->for($category)->for($designer)->create(['published_at' => now()->subDays(2)]);
         $oldest = Project::factory()->for($category)->create(['published_at' => now()->subDays(3)]);
-        $related = Project::factory()->for($otherDiscipline)->hasAttached($designer)->create();
+        $related = Project::factory()->for($otherDiscipline)->for($designer)->create();
 
         $response = $this->getJson(route('api.v1.projects.show', $current));
 

@@ -19,7 +19,7 @@ class StudioOverview extends StatsOverviewWidget
         $user = auth()->user();
 
         if ($user instanceof User && $user->isDesigner()) {
-            $works = Project::query()->whereHas('designers', fn ($query) => $query->whereKey($user->designer_id));
+            $works = Project::query()->where('designer_id', $user->designer_id);
 
             return [
                 Stat::make('Your published works', (clone $works)->published()->count()),

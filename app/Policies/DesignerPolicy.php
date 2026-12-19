@@ -47,7 +47,7 @@ class DesignerPolicy
      */
     public function delete(User $user, Designer $designer): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $designer->projects()->exists();
     }
 
     /**

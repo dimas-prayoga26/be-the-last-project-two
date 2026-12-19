@@ -23,7 +23,7 @@ use Spatie\Translatable\HasTranslations;
  * A work in a designer's portfolio.
  */
 #[Fillable([
-    'category_id', 'title', 'slug', 'summary', 'description', 'location', 'year',
+    'category_id', 'designer_id', 'title', 'slug', 'summary', 'description', 'location', 'year',
     'client', 'area', 'photographer', 'is_featured', 'published_at', 'sort_order',
 ])]
 class Project extends Model implements HasMedia
@@ -93,9 +93,15 @@ class Project extends Model implements HasMedia
     /**
      * @return BelongsToMany<Designer, $this>
      */
-    public function designers(): BelongsToMany
+    public function previousDesigners(): BelongsToMany
     {
-        return $this->belongsToMany(Designer::class);
+        return $this->belongsToMany(Designer::class, 'designer_project');
+    }
+
+    /** @return BelongsTo<Designer, $this> */
+    public function designer(): BelongsTo
+    {
+        return $this->belongsTo(Designer::class);
     }
 
     public function isPublished(): bool

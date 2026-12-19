@@ -18,8 +18,8 @@ class DesignerControllerTest extends TestCase
         $second = Designer::factory()->create(['sort_order' => 2]);
         $first = Designer::factory()->create(['sort_order' => 1]);
         Designer::factory()->unpublished()->create();
-        Project::factory()->count(2)->hasAttached($first)->create();
-        Project::factory()->draft()->hasAttached($first)->create();
+        Project::factory()->count(2)->for($first)->create();
+        Project::factory()->draft()->for($first)->create();
 
         $response = $this->getJson(route('api.v1.designers.index'));
 
@@ -34,8 +34,8 @@ class DesignerControllerTest extends TestCase
     public function test_shows_a_designer_with_only_published_projects(): void
     {
         $designer = Designer::factory()->create(['email' => 'sekar@example.com']);
-        $published = Project::factory()->hasAttached($designer)->create();
-        Project::factory()->draft()->hasAttached($designer)->create();
+        $published = Project::factory()->for($designer)->create();
+        Project::factory()->draft()->for($designer)->create();
 
         $response = $this->getJson(route('api.v1.designers.show', $designer));
 
@@ -51,9 +51,9 @@ class DesignerControllerTest extends TestCase
             'headline' => ['en' => 'Quiet houses', 'id' => 'Rumah yang tenang'],
             'statement' => ['en' => 'Shade first.', 'id' => 'Bayangan dulu.'],
         ]);
-        Project::factory()->for(Category::factory()->inDiscipline(Discipline::Design))->hasAttached($designer)->create();
-        Project::factory()->for(Category::factory()->inDiscipline(Discipline::Architecture))->hasAttached($designer)->create();
-        Project::factory()->draft()->for(Category::factory()->inDiscipline(Discipline::Interior))->hasAttached($designer)->create();
+        Project::factory()->for(Category::factory()->inDiscipline(Discipline::Design))->for($designer)->create();
+        Project::factory()->for(Category::factory()->inDiscipline(Discipline::Architecture))->for($designer)->create();
+        Project::factory()->draft()->for(Category::factory()->inDiscipline(Discipline::Interior))->for($designer)->create();
 
         $response = $this->getJson(route('api.v1.designers.show', $designer), ['Accept-Language' => 'id']);
 

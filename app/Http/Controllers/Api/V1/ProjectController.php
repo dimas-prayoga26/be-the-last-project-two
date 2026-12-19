@@ -33,7 +33,7 @@ class ProjectController extends Controller
             ->published()
             ->when($request->enum('discipline', Discipline::class), fn (Builder $query, Discipline $discipline) => $query->inDiscipline($discipline))
             ->when($filters['category'] ?? null, fn (Builder $query, string $slug) => $query->whereHas('category', fn (Builder $category) => $category->where('slug', $slug)))
-            ->when($filters['designer'] ?? null, fn (Builder $query, string $slug) => $query->whereHas('designers', fn (Builder $designer) => $designer->published()->where('slug', $slug)))
+            ->when($filters['designer'] ?? null, fn (Builder $query, string $slug) => $query->whereHas('designer', fn (Builder $designer) => $designer->published()->where('slug', $slug)))
             ->when($request->boolean('featured'), fn (Builder $query) => $query->where('is_featured', true))
             ->with($this->cardRelations())
             ->ordered()
@@ -52,7 +52,7 @@ class ProjectController extends Controller
 
         $project->load([
             'category',
-            'designers' => fn (Relation $query) => $query->published()->ordered()->with('media'),
+            'designer' => fn (Relation $query) => $query->published()->with('media'),
             'media',
         ]);
 
@@ -74,7 +74,7 @@ class ProjectController extends Controller
     {
         return [
             'category',
-            'designers' => fn (Relation $query) => $query->published()->ordered(),
+            'designer' => fn (Relation $query) => $query->published(),
             'media' => fn (Relation $query) => $query->where('collection_name', 'cover'),
         ];
     }
@@ -124,12 +124,12 @@ class ProjectController extends Controller
             ->ordered()
             ->limit(4);
 
-        $related = $relatedQuery()
-            ->whereHas('designers', fn (Builder $query) => $query->whereKey($project->designers->modelKeys()))
-            ->get();
+        if ($project->designer) {
+            $related = $relatedQuery()->whereBelongsTo($project->designer)->get();
 
-        if ($related->isNotEmpty()) {
-            return $related;
+            if ($related->isNotEmpty()) {
+                return $related;
+            }
         }
 
         return $relatedQuery()->whereBelongsTo($project->category)->get();

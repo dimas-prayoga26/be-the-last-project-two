@@ -8,6 +8,7 @@ use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Support\Translatable;
 use App\Models\Category;
+use App\Models\Designer;
 use App\Models\Project;
 use App\Models\User;
 use BackedEnum;
@@ -28,6 +29,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -61,7 +63,7 @@ class ProjectResource extends Resource
         $user = static::currentUser();
 
         if ($user?->isDesigner()) {
-            $query->whereHas('designers', fn (Builder $designers) => $designers->whereKey($user->designer_id));
+            $query->where('designer_id', $user->designer_id);
         }
 
         return $query;
@@ -85,13 +87,23 @@ class ProjectResource extends Resource
                             ->getOptionLabelFromRecordUsing(fn (Category $record): string => "{$record->discipline->getLabel()} › {$record->name}")
                             ->preload()
                             ->required(),
-                        Select::make('designers')
-                            ->relationship('designers', 'name', fn (Builder $query) => $query->ordered())
-                            ->multiple()
-                            ->preload()
+                        Select::make('designer_id')
+                            ->label('Artist')
+                            ->options(fn (): array => Designer::query()->ordered()->pluck('name', 'id')->all())
+                            ->default(fn (): ?int => static::currentUser()?->designer_id)
+                            ->disabled(fn (): bool => (bool) static::currentUser()?->isDesigner())
                             ->searchable()
                             ->required()
-                            ->helperText('Credit every designer who worked on it. Your own name is always kept.'),
+                            ->exists(Designer::class, 'id')
+                            ->helperText(function (?Project $record): ?string {
+                                if (! $record || $record->designer_id !== null) {
+                                    return null;
+                                }
+
+                                $names = $record->previousDesigners()->ordered()->pluck('name')->join(', ');
+
+                                return $names === '' ? 'Choose the artist who owns this work.' : "Previous credits: {$names}. Choose one owner.";
+                            }),
                         Translatable::tabs('summary', 'Short intro', fn (string $statePath) => Textarea::make($statePath)
                             ->rows(2)
                             ->maxLength(300)),
@@ -167,7 +179,7 @@ class ProjectResource extends Resource
                     ->imageHeight(56),
                 TextColumn::make('title')
                     ->searchable()
-                    ->description(fn (Project $record): string => $record->designers->pluck('name')->join(', ')),
+                    ->description(fn (Project $record): string => $record->designer?->name ?? 'Needs artist'),
                 TextColumn::make('category.discipline')
                     ->label('Discipline')
                     ->badge(),
@@ -185,7 +197,7 @@ class ProjectResource extends Resource
                     ->placeholder('Draft')
                     ->sortable(),
             ])
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['category', 'designers']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['category', 'designer']))
             ->defaultSort('published_at', 'desc')
             ->filters([
                 SelectFilter::make('discipline')
@@ -193,8 +205,12 @@ class ProjectResource extends Resource
                     ->query(fn (Builder $query, array $data) => filled($data['value'])
                         ? $query->inDiscipline(Discipline::from($data['value']))
                         : $query),
-                SelectFilter::make('designers')
-                    ->relationship('designers', 'name')
+                Filter::make('needs_artist')
+                    ->label('Needs artist')
+                    ->query(fn (Builder $query) => $query->whereNull('designer_id')),
+                SelectFilter::make('designer_id')
+                    ->label('Artist')
+                    ->relationship('designer', 'name')
                     ->multiple()
                     ->visible(fn (): bool => (bool) static::currentUser()?->isAdmin()),
                 TernaryFilter::make('is_featured')->label('Featured'),
@@ -219,18 +235,6 @@ class ProjectResource extends Resource
             'create' => CreateProject::route('/create'),
             'edit' => EditProject::route('/{record}/edit'),
         ];
-    }
-
-    /**
-     * Keep the logged-in designer credited on works they create or edit.
-     */
-    public static function creditCurrentDesigner(Project $project): void
-    {
-        $user = static::currentUser();
-
-        if ($user?->isDesigner()) {
-            $project->designers()->syncWithoutDetaching([$user->designer_id]);
-        }
     }
 
     private static function currentUser(): ?User

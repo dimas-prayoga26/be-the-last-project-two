@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Api\V1;
 
-use App\Models\Designer;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -34,10 +33,10 @@ class ProjectSummaryResource extends JsonResource
             'discipline' => $this->whenLoaded('category', fn (): string => $this->category->discipline->value),
             'category' => CategoryResource::make($this->whenLoaded('category')),
             'cover' => $cover ? MediaResource::make($cover) : null,
-            'designers' => $this->whenLoaded('designers', fn () => $this->designers->map(fn (Designer $designer): array => [
-                'name' => $designer->name,
-                'slug' => $designer->slug,
-            ])),
+            'designers' => $this->designer ? [[
+                'name' => $this->designer->name,
+                'slug' => $this->designer->slug,
+            ]] : [],
         ];
     }
 }

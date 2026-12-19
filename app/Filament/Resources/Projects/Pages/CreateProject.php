@@ -3,18 +3,20 @@
 namespace App\Filament\Resources\Projects\Pages;
 
 use App\Filament\Resources\Projects\ProjectResource;
-use App\Models\Project;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateProject extends CreateRecord
 {
     protected static string $resource = ProjectResource::class;
 
-    protected function afterCreate(): void
+    protected function mutateFormDataBeforeCreate(array $data): array
     {
-        /** @var Project $project */
-        $project = $this->getRecord();
+        $user = auth()->user();
 
-        ProjectResource::creditCurrentDesigner($project);
+        if ($user->isDesigner()) {
+            $data['designer_id'] = $user->designer_id;
+        }
+
+        return $data;
     }
 }

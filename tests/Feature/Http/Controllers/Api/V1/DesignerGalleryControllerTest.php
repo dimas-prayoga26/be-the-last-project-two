@@ -26,9 +26,9 @@ class DesignerGalleryControllerTest extends TestCase
     public function test_lists_the_images_of_published_works_in_portfolio_order_with_each_cover_first(): void
     {
         $designer = Designer::factory()->create();
-        $first = Project::factory()->hasAttached($designer)->create(['sort_order' => 1]);
-        $second = Project::factory()->hasAttached($designer)->create(['sort_order' => 2]);
-        $draft = Project::factory()->draft()->hasAttached($designer)->create(['sort_order' => 0]);
+        $first = Project::factory()->for($designer)->create(['sort_order' => 1]);
+        $second = Project::factory()->for($designer)->create(['sort_order' => 2]);
+        $draft = Project::factory()->draft()->for($designer)->create(['sort_order' => 0]);
         $someoneElses = Project::factory()->create(['sort_order' => 0]);
 
         $firstGallery = $this->addImage($first, 'gallery');
@@ -56,11 +56,11 @@ class DesignerGalleryControllerTest extends TestCase
         $designer = Designer::factory()->create();
         $interior = Project::factory()
             ->for(Category::factory()->inDiscipline(Discipline::Interior))
-            ->hasAttached($designer)
+            ->for($designer)
             ->create();
         $architecture = Project::factory()
             ->for(Category::factory()->inDiscipline(Discipline::Architecture))
-            ->hasAttached($designer)
+            ->for($designer)
             ->create();
         $interiorCover = $this->addImage($interior, 'cover');
         $this->addImage($architecture, 'cover');
@@ -75,8 +75,8 @@ class DesignerGalleryControllerTest extends TestCase
     public function test_filters_the_gallery_by_work(): void
     {
         $designer = Designer::factory()->create();
-        $chosen = Project::factory()->hasAttached($designer)->create();
-        $other = Project::factory()->hasAttached($designer)->create();
+        $chosen = Project::factory()->for($designer)->create();
+        $other = Project::factory()->for($designer)->create();
         $chosenCover = $this->addImage($chosen, 'cover');
         $this->addImage($other, 'cover');
 

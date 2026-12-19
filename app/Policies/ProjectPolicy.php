@@ -43,7 +43,7 @@ class ProjectPolicy
             return true;
         }
 
-        return $user->isDesigner() && $project->designers()->whereKey($user->designer_id)->exists();
+        return $user->isDesigner() && $project->designer_id === $user->designer_id;
     }
 
     /**

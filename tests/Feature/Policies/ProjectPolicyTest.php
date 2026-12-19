@@ -27,7 +27,7 @@ class ProjectPolicyTest extends TestCase
     {
         $designer = Designer::factory()->create();
         $user = User::factory()->designer($designer)->create();
-        $project = Project::factory()->hasAttached($designer)->create();
+        $project = Project::factory()->for($designer)->create();
 
         $this->assertTrue($user->can('create', Project::class));
         $this->assertTrue($user->can('update', $project));
@@ -37,7 +37,7 @@ class ProjectPolicyTest extends TestCase
     public function test_designer_cannot_touch_projects_of_other_designers(): void
     {
         $user = User::factory()->designer()->create();
-        $project = Project::factory()->hasAttached(Designer::factory())->create();
+        $project = Project::factory()->for(Designer::factory())->create();
 
         $this->assertFalse($user->can('view', $project));
         $this->assertFalse($user->can('update', $project));

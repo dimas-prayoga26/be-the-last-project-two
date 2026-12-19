@@ -19,7 +19,7 @@ class EditProjectTest extends TestCase
     public function test_saves_both_translations_of_the_title(): void
     {
         $project = $this->projectWithCover(
-            Project::factory()->hasAttached(Designer::factory())->create(['title' => ['en' => 'Old', 'id' => 'Lama']]),
+            Project::factory()->for(Designer::factory())->create(['title' => ['en' => 'Old', 'id' => 'Lama']]),
         );
         $this->actingAs(User::factory()->admin()->create());
 
@@ -33,27 +33,42 @@ class EditProjectTest extends TestCase
         $this->assertSame('Rumah Berhalaman', $project->getTranslation('title', 'id'));
     }
 
-    public function test_designer_stays_credited_after_removing_themselves(): void
+    public function test_admin_must_choose_one_artist_for_a_legacy_work(): void
     {
-        $designer = Designer::factory()->create();
-        $collaborator = Designer::factory()->create();
-        $project = $this->projectWithCover(Project::factory()->hasAttached($designer)->create());
-        $this->actingAs(User::factory()->designer($designer)->create());
+        $this->actingAs(User::factory()->admin()->create());
+        $work = $this->projectWithCover(Project::factory()->create(['designer_id' => null]));
+        $artists = Designer::factory()->count(2)->create();
+        $work->previousDesigners()->attach($artists->modelKeys());
 
-        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
-            ->fillForm(['designers' => [$collaborator->id]])
+        Livewire::test(EditProject::class, ['record' => $work->getRouteKey()])
+            ->call('save')
+            ->assertHasFormErrors(['designer_id' => 'required'])
+            ->fillForm(['designer_id' => $artists[1]->id])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertEqualsCanonicalizing(
-            [$designer->id, $collaborator->id],
-            $project->designers()->pluck('designers.id')->all(),
-        );
+        $this->assertSame($artists[1]->id, $work->refresh()->designer_id);
+        $this->assertFalse($artists[0]->projects()->whereKey($work)->exists());
+    }
+
+    public function test_designer_cannot_transfer_their_work(): void
+    {
+        $designer = Designer::factory()->create();
+        $collaborator = Designer::factory()->create();
+        $project = $this->projectWithCover(Project::factory()->for($designer)->create());
+        $this->actingAs(User::factory()->designer($designer)->create());
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->set('data.designer_id', $collaborator->id)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($designer->id, $project->refresh()->designer_id);
     }
 
     public function test_designer_gets_404_on_a_work_they_are_not_credited_on(): void
     {
-        $project = Project::factory()->hasAttached(Designer::factory())->create();
+        $project = Project::factory()->for(Designer::factory())->create();
         $this->actingAs(User::factory()->designer()->create());
 
         $response = $this->get(route('filament.admin.resources.projects.edit', $project));

@@ -41,7 +41,7 @@ class DesignerController extends Controller
                 ->ordered()
                 ->with([
                     'category',
-                    'designers' => fn (Relation $designers) => $designers->published()->ordered(),
+                    'designer' => fn (Relation $designer) => $designer->published(),
                     'media' => fn (Relation $media) => $media->where('collection_name', 'cover'),
                 ]),
         ]);

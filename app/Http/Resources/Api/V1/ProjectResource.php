@@ -26,7 +26,7 @@ class ProjectResource extends ProjectSummaryResource
             'area' => $this->area,
             'photographer' => $this->photographer,
             'published_at' => $this->published_at?->toIso8601String(),
-            'designers' => DesignerSummaryResource::collection($this->whenLoaded('designers')),
+            'designers' => $this->designer ? [DesignerSummaryResource::make($this->designer)] : [],
             'gallery' => MediaResource::collection($this->getMedia('gallery')),
         ];
     }

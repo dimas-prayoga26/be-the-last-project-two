@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Category;
+use App\Models\Designer;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -23,6 +24,7 @@ class ProjectFactory extends Factory
 
         return [
             'category_id' => Category::factory(),
+            'designer_id' => Designer::factory(),
             'title' => ['en' => $title, 'id' => $title],
             'summary' => ['en' => fake()->sentence(), 'id' => fake()->sentence()],
             'description' => ['en' => fake()->paragraphs(2, true), 'id' => fake()->paragraphs(2, true)],

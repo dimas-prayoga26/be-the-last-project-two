@@ -17,8 +17,8 @@ class ListProjectsTest extends TestCase
     public function test_designer_sees_only_the_works_they_are_credited_on(): void
     {
         $designer = Designer::factory()->create();
-        $own = Project::factory()->hasAttached($designer)->create();
-        $others = Project::factory()->count(2)->hasAttached(Designer::factory())->create();
+        $own = Project::factory()->for($designer)->create();
+        $others = Project::factory()->count(2)->for(Designer::factory())->create();
         $this->actingAs(User::factory()->designer($designer)->create());
 
         $component = Livewire::test(ListProjects::class);
