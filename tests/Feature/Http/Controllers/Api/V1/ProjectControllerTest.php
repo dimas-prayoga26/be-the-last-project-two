@@ -7,6 +7,8 @@ use App\Models\Category;
 use App\Models\Designer;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProjectControllerTest extends TestCase
@@ -104,6 +106,26 @@ class ProjectControllerTest extends TestCase
         $response = $this->getJson(route('api.v1.projects.show', $project), ['Accept-Language' => 'id']);
 
         $response->assertOk()->assertJsonPath('data.title', 'Slatted House');
+    }
+
+    public function test_shows_image_descriptions_in_the_requested_language(): void
+    {
+        Storage::fake('public');
+        $project = Project::factory()->create();
+        $project->addMedia(UploadedFile::fake()->image('cover.jpg', 800, 1000))
+            ->withCustomProperties(['description' => ['en' => 'The street side.', 'id' => 'Sisi jalan.']])
+            ->toMediaCollection('cover');
+        $project->addMedia(UploadedFile::fake()->image('hall.jpg', 1200, 800))
+            ->withCustomProperties(['description' => ['en' => 'The hall.']])
+            ->toMediaCollection('gallery');
+        $project->addMedia(UploadedFile::fake()->image('stairs.jpg', 1200, 800))->toMediaCollection('gallery');
+
+        $response = $this->getJson(route('api.v1.projects.show', $project), ['Accept-Language' => 'id']);
+
+        $response->assertOk()
+            ->assertJsonPath('data.cover.description', 'Sisi jalan.')
+            ->assertJsonPath('data.gallery.0.description', 'The hall.')
+            ->assertJsonPath('data.gallery.1.description', null);
     }
 
     public function test_returns_404_for_a_draft_project(): void

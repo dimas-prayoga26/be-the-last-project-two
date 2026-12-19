@@ -66,6 +66,28 @@ class EditProjectTest extends TestCase
         $this->assertSame($designer->id, $project->refresh()->designer_id);
     }
 
+    public function test_saves_a_description_for_each_image(): void
+    {
+        $designer = Designer::factory()->create();
+        $project = $this->projectWithCover(Project::factory()->for($designer)->create());
+        $project->addMedia(UploadedFile::fake()->image('hall.jpg', 1200, 800))->toMediaCollection('gallery');
+        [$cover, $hall] = $project->refresh()->images()->all();
+        $this->actingAs(User::factory()->designer($designer)->create());
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->fillForm(['image_descriptions' => [
+                $cover->uuid => ['en' => 'The street side.', 'id' => null],
+                $hall->uuid => ['en' => 'The hall.', 'id' => 'Aula.'],
+            ]])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNoRedirect();
+
+        $this->assertSame(['en' => 'The street side.'], $cover->refresh()->getCustomProperty('description'));
+        $this->assertSame(['en' => 'The hall.', 'id' => 'Aula.'], $hall->refresh()->getCustomProperty('description'));
+        $this->assertSame(1200, $hall->getCustomProperty('width'));
+    }
+
     public function test_designer_gets_404_on_a_work_they_are_not_credited_on(): void
     {
         $project = Project::factory()->for(Designer::factory())->create();

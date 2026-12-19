@@ -29,7 +29,18 @@ class MediaResource extends JsonResource
             'width' => $this->getCustomProperty('width'),
             'height' => $this->getCustomProperty('height'),
             'alt' => $this->getCustomProperty('alt'),
+            'description' => $this->description(),
         ];
+    }
+
+    /**
+     * The image's description in the current language, or in English when it has no translation.
+     */
+    private function description(): ?string
+    {
+        $descriptions = $this->getCustomProperty('description', []);
+
+        return ($descriptions[app()->getLocale()] ?? null) ?: ($descriptions['en'] ?? null) ?: null;
     }
 
     private function conversionUrl(string $conversion): ?string

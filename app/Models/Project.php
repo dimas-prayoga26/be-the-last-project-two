@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Collection;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -80,6 +81,16 @@ class Project extends Model implements HasMedia
 
         $this->addMediaConversion('thumb')->fit(Fit::Max, 640, 640)->format('webp')->quality(80);
         $this->addMediaConversion('large')->fit(Fit::Max, 2000, 2000)->format('webp')->quality(85);
+    }
+
+    /**
+     * The cover and gallery images, in the order the work page shows them.
+     *
+     * @return Collection<int, Media>
+     */
+    public function images(): Collection
+    {
+        return $this->getMedia('cover')->concat($this->getMedia('gallery'))->values();
     }
 
     /**

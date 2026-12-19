@@ -23,6 +23,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Image;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -34,6 +35,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use UnitEnum;
 
 class ProjectResource extends Resource
@@ -165,6 +167,36 @@ class ProjectResource extends Resource
                                 ->helperText('Drag to reorder. Landscape photos span the full width; portrait photos are paired.')
                                 ->columnSpan(2),
                         ]),
+                    ]),
+                Section::make('Image descriptions')
+                    ->description('Shown under each image on the work page. Save after uploading new images to describe them here.')
+                    ->columnSpanFull()
+                    ->visibleOn('edit')
+                    ->schema(fn (?Project $record): array => $record?->images()
+                        ->map(fn (Media $image, int $position): Grid => self::imageDescriptionFields($image, $position + 1))
+                        ->all() ?? []),
+            ]);
+    }
+
+    /**
+     * A thumbnail next to the EN / ID description of one image.
+     */
+    private static function imageDescriptionFields(Media $image, int $number): Grid
+    {
+        $thumbnail = $image->hasGeneratedConversion('thumb') ? $image->getUrl('thumb') : $image->getUrl();
+
+        return Grid::make(4)
+            ->key("image-{$image->uuid}")
+            ->schema([
+                Image::make($thumbnail, "Image {$number}")
+                    ->imageHeight('8rem')
+                    ->columnSpan(1),
+                Grid::make(1)
+                    ->columnSpan(3)
+                    ->schema([
+                        Translatable::tabs("image_descriptions.{$image->uuid}", "Image {$number}", fn (string $statePath) => Textarea::make($statePath)
+                            ->rows(2)
+                            ->maxLength(500)),
                     ]),
             ]);
     }

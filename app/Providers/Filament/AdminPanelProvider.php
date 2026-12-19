@@ -51,6 +51,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->profile(isSimple: false)
             ->brandName('The Latest Project')
             ->brandLogo(asset('brand/tlp-logo-primary-black.svg'))
             ->darkModeBrandLogo(asset('brand/tlp-logo-primary-white.svg'))
